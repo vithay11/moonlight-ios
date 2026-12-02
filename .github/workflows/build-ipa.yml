@@ -1,0 +1,39 @@
+name: Build Moonlight iOS IPA
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout code & submodules
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Build Xcode Project (Unsigned)
+      run: |
+        xcodebuild -project Moonlight.xcodeproj \
+          -scheme Moonlight \
+          -configuration Release \
+          -sdk iphoneos \
+          CODE_SIGN_IDENTITY="" \
+          CODE_SIGNING_REQUIRED=NO \
+          CODE_SIGNING_ALLOWED=NO \
+          SYMROOT=$(PWD)/build
+
+    - name: Package into IPA
+      run: |
+        mkdir -p Payload
+        cp -r build/Release-iphoneos/Moonlight.app Payload/
+        zip -r Moonlight-Custom.ipa Payload
+
+    - name: Upload IPA Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: Moonlight-Custom-IPA
+        path: Moonlight-Custom.ipa

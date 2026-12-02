@@ -154,6 +154,15 @@ static float L3_Y;
     _rightStickBackground = [CALayer layer];
     _leftStick = [CALayer layer];
     _rightStick = [CALayer layer];
+
+    for (CALayer* buttonLayer in @[_aButton, _bButton, _xButton, _yButton,
+                                   _upButton, _downButton, _leftButton, _rightButton,
+                                   _startButton, _selectButton, _l1Button, _r1Button,
+                                   _l2Button, _r2Button, _l3Button, _r3Button,
+                                   _leftStickBackground, _leftStick,
+                                   _rightStickBackground, _rightStick]) {
+        buttonLayer.opacity = 0.35f;
+    }
     
     return self;
 }
@@ -234,14 +243,14 @@ static float L3_Y;
             [self drawButtons];
             break;
         case OnScreenControlsLevelFull:
-            [self setupComplexControls];
+            [self setupFullControls];
             
             [self drawButtons];
             [self drawStartSelect];
             [self drawBumpers];
             [self drawTriggers];
             [self drawSticks];
-            [self hideL3R3]; // Full controls don't need these they have the sticks
+            [self drawL3R3];
             break;
         default:
             Log(LOG_W, @"Unknown on-screen controls level: %d", (int)_level);
@@ -370,6 +379,26 @@ static float L3_Y;
         L2_X = _controlArea.size.width * .1 + _controlArea.origin.x;
         R1_X = _controlArea.size.width * .9 + _controlArea.origin.x;
         R2_X = _controlArea.size.width * .9 + _controlArea.origin.x;
+    }
+}
+
+- (void) setupFullControls {
+    [self setupComplexControls];
+
+    L1_Y = L2_Y;
+    R1_Y = R2_Y;
+    L3_X = D_PAD_CENTER_X;
+    R3_X = BUTTON_CENTER_X;
+    L3_Y = _controlArea.size.height * .39 + _controlArea.origin.y;
+    R3_Y = L3_Y;
+
+    if (_iPad) {
+        L1_X = _controlArea.size.width * .12 + _controlArea.origin.x;
+        R1_X = _controlArea.size.width * .88 + _controlArea.origin.x;
+    }
+    else {
+        L1_X = _controlArea.size.width * .19 + _controlArea.origin.x;
+        R1_X = _controlArea.size.width * .81 + _controlArea.origin.x;
     }
 }
 
@@ -512,6 +541,22 @@ static float L3_Y;
     _r3Button.cornerRadius = r3ButtonImage.size.width / 2;
     _r3Button.borderColor = [UIColor colorWithRed:15.f/255 green:160.f/255 blue:40.f/255 alpha:1.f].CGColor;
     [_view.layer addSublayer:_r3Button];
+}
+
+- (void) setButtonLayer:(CALayer*)buttonLayer touched:(BOOL)touched {
+    buttonLayer.opacity = touched ? 0.85f : 0.35f;
+}
+
+- (BOOL) hitTestLayer:(CALayer*)buttonLayer atPoint:(CGPoint)point scale:(CGFloat)scale {
+    CALayer* presentationLayer = buttonLayer.presentationLayer;
+    if (presentationLayer == nil) {
+        return NO;
+    }
+
+    CGRect frame = presentationLayer.frame;
+    CGFloat horizontalPadding = frame.size.width * (scale - 1.0f) / 2.0f;
+    CGFloat verticalPadding = frame.size.height * (scale - 1.0f) / 2.0f;
+    return CGRectContainsPoint(CGRectInset(frame, -horizontalPadding, -verticalPadding), point);
 }
 
 - (void) hideButtons {
@@ -666,60 +711,75 @@ static float L3_Y;
         if (_aButton.superlayer != nil && [_aButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:A_FLAG];
             _aTouch = touch;
+            [self setButtonLayer:_aButton touched:YES];
             updated = true;
         } else if (_bButton.superlayer != nil && [_bButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:B_FLAG];
             _bTouch = touch;
+            [self setButtonLayer:_bButton touched:YES];
             updated = true;
         } else if (_xButton.superlayer != nil && [_xButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:X_FLAG];
             _xTouch = touch;
+            [self setButtonLayer:_xButton touched:YES];
             updated = true;
         } else if (_yButton.superlayer != nil && [_yButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:Y_FLAG];
             _yTouch = touch;
+            [self setButtonLayer:_yButton touched:YES];
             updated = true;
         } else if (_upButton.superlayer != nil && [_upButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:UP_FLAG];
             _dpadTouch = touch;
+            [self setButtonLayer:_upButton touched:YES];
             updated = true;
         } else if (_downButton.superlayer != nil && [_downButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:DOWN_FLAG];
             _dpadTouch = touch;
+            [self setButtonLayer:_downButton touched:YES];
             updated = true;
         } else if (_leftButton.superlayer != nil && [_leftButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:LEFT_FLAG];
             _dpadTouch = touch;
+            [self setButtonLayer:_leftButton touched:YES];
             updated = true;
         } else if (_rightButton.superlayer != nil && [_rightButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:RIGHT_FLAG];
             _dpadTouch = touch;
+            [self setButtonLayer:_rightButton touched:YES];
             updated = true;
         } else if (_startButton.superlayer != nil && [_startButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:PLAY_FLAG];
             _startTouch = touch;
+            [self setButtonLayer:_startButton touched:YES];
             updated = true;
         } else if (_selectButton.superlayer != nil && [_selectButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:BACK_FLAG];
             _selectTouch = touch;
+            [self setButtonLayer:_selectButton touched:YES];
             updated = true;
-        } else if (_l1Button.superlayer != nil && [_l1Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_l1Button.superlayer != nil && [self hitTestLayer:_l1Button atPoint:touchLocation scale:1.3f]) {
             [_controllerSupport setButtonFlag:_controller flags:LB_FLAG];
             _l1Touch = touch;
+            [self setButtonLayer:_l1Button touched:YES];
             updated = true;
-        } else if (_r1Button.superlayer != nil && [_r1Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_r1Button.superlayer != nil && [self hitTestLayer:_r1Button atPoint:touchLocation scale:1.3f]) {
             [_controllerSupport setButtonFlag:_controller flags:RB_FLAG];
             _r1Touch = touch;
+            [self setButtonLayer:_r1Button touched:YES];
             updated = true;
-        } else if (_l2Button.superlayer != nil && [_l2Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_l2Button.superlayer != nil && [self hitTestLayer:_l2Button atPoint:touchLocation scale:1.3f]) {
             [_controllerSupport updateLeftTrigger:_controller left:0xFF];
             _l2Touch = touch;
+            [self setButtonLayer:_l2Button touched:YES];
             updated = true;
-        } else if (_r2Button.superlayer != nil && [_r2Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_r2Button.superlayer != nil && [self hitTestLayer:_r2Button atPoint:touchLocation scale:1.3f]) {
             [_controllerSupport updateRightTrigger:_controller right:0xFF];
             _r2Touch = touch;
+            [self setButtonLayer:_r2Button touched:YES];
             updated = true;
         } else if (_l3Button.superlayer != nil && [_l3Button.presentationLayer hitTest:touchLocation]) {
+            [self setButtonLayer:_l3Button touched:YES];
             if (l3Set) {
                 [_controllerSupport clearButtonFlag:_controller flags:LS_CLK_FLAG];
                 _l3Button.borderWidth = 0.0f;
@@ -731,6 +791,7 @@ static float L3_Y;
             _l3Touch = touch;
             updated = true;
         } else if (_r3Button.superlayer != nil && [_r3Button.presentationLayer hitTest:touchLocation]) {
+            [self setButtonLayer:_r3Button touched:YES];
             if (r3Set) {
                 [_controllerSupport clearButtonFlag:_controller flags:RS_CLK_FLAG];
                 _r3Button.borderWidth = 0.0f;
@@ -753,6 +814,7 @@ static float L3_Y;
             }
             _lsTouch = touch;
             stickTouch = true;
+            [self setButtonLayer:_leftStick touched:YES];
         } else if (_rightStick.superlayer != nil && [_rightStick.presentationLayer hitTest:touchLocation]) {
             if (r3TouchStart != nil) {
                 // Find elapsed time and convert to milliseconds
@@ -765,6 +827,7 @@ static float L3_Y;
             }
             _rsTouch = touch;
             stickTouch = true;
+            [self setButtonLayer:_rightStick touched:YES];
         }
         if (!updated && !stickTouch && [self isInDeadZone:touch]) {
             [_deadTouches addObject:touch];
@@ -784,47 +847,61 @@ static float L3_Y;
         if (touch == _aTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:A_FLAG];
             _aTouch = nil;
+            [self setButtonLayer:_aButton touched:NO];
             updated = true;
         } else if (touch == _bTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:B_FLAG];
             _bTouch = nil;
+            [self setButtonLayer:_bButton touched:NO];
             updated = true;
         } else if (touch == _xTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:X_FLAG];
             _xTouch = nil;
+            [self setButtonLayer:_xButton touched:NO];
             updated = true;
         } else if (touch == _yTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:Y_FLAG];
             _yTouch = nil;
+            [self setButtonLayer:_yButton touched:NO];
             updated = true;
         } else if (touch == _dpadTouch) {
             [_controllerSupport clearButtonFlag:_controller
                                           flags:UP_FLAG | DOWN_FLAG | LEFT_FLAG | RIGHT_FLAG];
             _dpadTouch = nil;
+            [self setButtonLayer:_upButton touched:NO];
+            [self setButtonLayer:_downButton touched:NO];
+            [self setButtonLayer:_leftButton touched:NO];
+            [self setButtonLayer:_rightButton touched:NO];
             updated = true;
         } else if (touch == _startTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:PLAY_FLAG];
             _startTouch = nil;
+            [self setButtonLayer:_startButton touched:NO];
             updated = true;
         } else if (touch == _selectTouch) {
             [_controllerSupport clearButtonFlag:_controller flags:BACK_FLAG];
             _selectTouch = nil;
+            [self setButtonLayer:_selectButton touched:NO];
             updated = true;
         } else if (touch == _l1Touch) {
             [_controllerSupport clearButtonFlag:_controller flags:LB_FLAG];
             _l1Touch = nil;
+            [self setButtonLayer:_l1Button touched:NO];
             updated = true;
         } else if (touch == _r1Touch) {
             [_controllerSupport clearButtonFlag:_controller flags:RB_FLAG];
             _r1Touch = nil;
+            [self setButtonLayer:_r1Button touched:NO];
             updated = true;
         } else if (touch == _l2Touch) {
             [_controllerSupport updateLeftTrigger:_controller left:0];
             _l2Touch = nil;
+            [self setButtonLayer:_l2Button touched:NO];
             updated = true;
         } else if (touch == _r2Touch) {
             [_controllerSupport updateRightTrigger:_controller right:0];
             _r2Touch = nil;
+            [self setButtonLayer:_r2Button touched:NO];
             updated = true;
         } else if (touch == _lsTouch) {
             _leftStick.frame = CGRectMake(LS_CENTER_X - STICK_INNER_SIZE / 2, LS_CENTER_Y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
@@ -832,6 +909,7 @@ static float L3_Y;
             [_controllerSupport clearButtonFlag:_controller flags:LS_CLK_FLAG];
             l3TouchStart = [NSDate date];
             _lsTouch = nil;
+            [self setButtonLayer:_leftStick touched:NO];
             updated = true;
         } else if (touch == _rsTouch) {
             _rightStick.frame = CGRectMake(RS_CENTER_X - STICK_INNER_SIZE / 2, RS_CENTER_Y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
@@ -839,14 +917,17 @@ static float L3_Y;
             [_controllerSupport clearButtonFlag:_controller flags:RS_CLK_FLAG];
             r3TouchStart = [NSDate date];
             _rsTouch = nil;
+            [self setButtonLayer:_rightStick touched:NO];
             updated = true;
         }
         else if (touch == _l3Touch) {
             _l3Touch = nil;
+            [self setButtonLayer:_l3Button touched:NO];
             touched = true;
         }
         else if (touch == _r3Touch) {
             _r3Touch = nil;
+            [self setButtonLayer:_r3Button touched:NO];
             touched = true;
         }
         if ([_deadTouches containsObject:touch]) {
